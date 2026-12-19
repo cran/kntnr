@@ -1,5 +1,3 @@
-context("guess_url")
-
 test_that("guessing URLs works", {
   urls <- c(
     "example.cybozu.com",
@@ -7,7 +5,7 @@ test_that("guessing URLs works", {
     "https://example.cybozu.com",
     "https://example.cybozu.com/",
     "https://example.cybozu.com/k/v1"
-    )
+  )
 
   expect_true(
     all(

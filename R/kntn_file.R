@@ -1,11 +1,11 @@
-#' 'kintone' File API
+#' 'Kintone' File API
 #'
-#' Get a file from kintone API and parse it with \link[httr]{content}. If you want to parse it by yourself,
+#' Get a file from Kintone API and parse it with \link[httr]{content}. If you want to parse it by yourself,
 #' specify \code{as = "raw"} or \code{as = "text"}.
 #'
 #' @name kntn_file
 #'
-#' @seealso \url{https://developer.kintone.io/hc/en-us/articles/212494468/}
+#' @seealso \url{https://kintone.dev/en/docs/kintone/rest-api/files/download-file/}
 #'
 #' @param fileKey File key.
 #' @param verbose If \code{TRUE}, output logs verbosely.
@@ -21,18 +21,26 @@
 #' # get a single record with a file attachment field
 #' d <- kntn_record(app, id = 1)
 #'
-#' f <- kntn_file(fileKey = x$Attachment[[1]]$fileKey[1])
+#' f <- kntn_file(fileKey = d$Attachment[[1]]$fileKey[1])
 #' }
 #'
 #' @export
-kntn_file <- function(fileKey, verbose = FALSE, as = NULL, type = NULL, encoding = NULL) {
-  query_params <- list(`fileKey`  = fileKey)
-  if(!purrr::is_scalar_character(fileKey)) {
+kntn_file <- function(
+  fileKey,
+  verbose = FALSE,
+  as = NULL,
+  type = NULL,
+  encoding = NULL
+) {
+  query_params <- list(`fileKey` = fileKey)
+  if (!purrr::is_scalar_character(fileKey)) {
     stop("fileKey must be a character scalar.")
   }
 
-  if(!kntn_check_envvars_defined()) {
-    stop("Please set necessary environmental variables by .Renviron or kntn_set_auth()")
+  if (!kntn_check_envvars_defined()) {
+    stop(
+      "Please set necessary environmental variables by .Renviron or kntn_set_auth()"
+    )
   }
 
   url <- guess_url(Sys.getenv("KNTN_URL"))

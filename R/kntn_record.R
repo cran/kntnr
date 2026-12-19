@@ -1,6 +1,6 @@
-#' 'kintone' Record API
+#' 'Kintone' Record API
 #'
-#' \code{kntn_record()} gets a single record from the specified kintone application.
+#' \code{kntn_record()} gets a single record from the specified Kintone application.
 #' \code{kntn_records()} retrieves multiple records at once. If the number of records is more than
 #' \code{records_per_request} (the default is 100), \code{kntn_records()} automatically splits the
 #' request into smaller subrequests.
@@ -15,7 +15,7 @@
 #' @param as Desired type of output: \code{data.frame}, \code{list} or \code{text} (\code{data.frame} means \link[dplyr]{tbl_df}).
 #' @param max_records Max number of records to get.
 #' @param offset Offset of records.
-#' @param records_per_request Number of records per request (max: 100).
+#' @param records_per_request Number of records per request (max: 500).
 #'
 #' @details
 #' A field will be converted to the correspondent object by the type:
@@ -46,7 +46,7 @@
 #' \item GROUP_SELECT: nested \code{character} (code)
 #' \item CATEGORY: nested \code{character}
 #' \item STATUS: \code{character}
-#' \item STATUS_ASSIGNEE: \code{character}
+#' \item STATUS_ASSIGNEE: nested \code{character} (code)
 #' \item SUBTABLE: nested \code{tbl}
 #' }
 #'
@@ -72,7 +72,7 @@
 #' d <- kntn_records(app, as = "list")
 #'
 #' # get records matched with the specified query and fields.
-#' # See https://developer.kintone.io/hc/en-us/articles/213149287/ for the query syntax
+#' # See https://kintone.dev/en/docs/kintone/overview/query-string/ for the query syntax
 #' d <- kntn_records(app, fields = c("timestamp", "value"),
 #'                   query = "updated_time > \"2016-10-03T09:00:00+0900\"")
 #'
@@ -81,16 +81,18 @@
 #' kntn_unnest(d)
 #' }
 #'
-#' @seealso \url{https://developer.kintone.io/hc/en-us/articles/213149287/}
+#' @seealso \url{https://kintone.dev/en/docs/kintone/rest-api/records/get-record/}, \url{https://kintone.dev/en/docs/kintone/rest-api/records/get-records/}
 NULL
 
 kntn_api <- function(verb, url, path, app, query, verbose = FALSE) {
-  if(verbose) message("query is:", query)
+  if (verbose) {
+    message("query is:", query)
+  }
 
   res <- httr::VERB(
-    verb   = verb,
-    url    = url,
-    path   = path,
+    verb = verb,
+    url = url,
+    path = path,
     config = kntn_get_authorization_header(),
     query = query
   )
@@ -102,17 +104,23 @@ kntn_api <- function(verb, url, path, app, query, verbose = FALSE) {
 
 #' @rdname kntn_record
 #' @export
-kntn_record <- function(app, id, as = c("data.frame", "list", "text"), verbose = FALSE) {
-  if(!kntn_check_envvars_defined()) {
-    stop("Please set necessary environmental variables by .Renviron or kntn_set_auth()")
+kntn_record <- function(
+  app,
+  id,
+  as = c("data.frame", "list", "text"),
+  verbose = FALSE
+) {
+  if (!kntn_check_envvars_defined()) {
+    stop(
+      "Please set necessary environmental variables by .Renviron or kntn_set_auth()"
+    )
   }
 
   url <- guess_url(Sys.getenv("KNTN_URL"))
 
   as <- match.arg(as)
 
-  query_params <- list(`app` = app,
-                       `id`  = id)
+  query_params <- list(`app` = app, `id` = id)
 
   res <- kntn_api(
     "GET",
@@ -138,15 +146,21 @@ kntn_record <- function(app, id, as = c("data.frame", "list", "text"), verbose =
 }
 
 
-kntn_records_once <- function(url, app, fields, query,
-                              as = c("data.frame", "list", "text"), verbose = FALSE) {
-
+kntn_records_once <- function(
+  url,
+  app,
+  fields,
+  query,
+  as = c("data.frame", "list", "text"),
+  verbose = FALSE
+) {
   as <- match.arg(as)
 
-  query_params <- list(`app` = app,
-                       fields = paste0(fields, collapse = ","),
-                       query = query) %>%
-    purrr::discard(is.null)
+  query_params <- build_records_query_params(
+    app = app,
+    fields = fields,
+    query = query
+  )
 
   res <- kntn_api(
     "GET",
@@ -173,11 +187,20 @@ kntn_records_once <- function(url, app, fields, query,
 
 #' @rdname kntn_record
 #' @export
-kntn_records <- function(app, fields = NULL, query = "",
-                         max_records = 1000L, offset = 0L, records_per_request = 100L,
-                         as = c("data.frame", "list", "text"), verbose = FALSE) {
-  if(!kntn_check_envvars_defined()) {
-    stop("Please set necessary environmental variables by .Renviron or kntn_set_auth()")
+kntn_records <- function(
+  app,
+  fields = NULL,
+  query = "",
+  max_records = 1000L,
+  offset = 0L,
+  records_per_request = 100L,
+  as = c("data.frame", "list", "text"),
+  verbose = FALSE
+) {
+  if (!kntn_check_envvars_defined()) {
+    stop(
+      "Please set necessary environmental variables by .Renviron or kntn_set_auth()"
+    )
   }
 
   url <- guess_url(Sys.getenv("KNTN_URL"))
@@ -187,53 +210,109 @@ kntn_records <- function(app, fields = NULL, query = "",
   result <- list()
 
   # ignore if limit and offset is included in query
-  if(!is.character(query) && is.na(query)) query <- ""
+  if (!is.character(query) && is.na(query)) {
+    query <- ""
+  }
   query_base <- strip_query(query)
 
   # backdoor to boost request
   kntn_sleep_time <- Sys.getenv("KNTN_SLEEP_TIME")
 
-  interval_time <- if(identical(kntn_sleep_time, "")) 1 else as.numeric(kntn_sleep_time)
+  interval_time <- if (identical(kntn_sleep_time, "")) {
+    1
+  } else {
+    as.numeric(kntn_sleep_time)
+  }
 
-  ranges <- calc_ranges(first_offset = offset, max_records = max_records, records_per_request = records_per_request)
+  ranges <- calc_ranges(
+    first_offset = offset,
+    max_records = max_records,
+    records_per_request = records_per_request
+  )
   for (i in seq_len(nrow(ranges))) {
-    limit  <- ranges$limits[i]
+    limit <- ranges$limits[i]
     offset <- ranges$offsets[i]
-    query  <- paste(query_base, sprintf("limit %d offset %d", limit, offset))
+    query <- paste(query_base, sprintf("limit %d offset %d", limit, offset))
 
     message(sprintf("Getting %d records from %d", limit, offset))
-    result_tmp <- kntn_records_once(url = url, app = app, fields = fields,
-                                     query = query, as = as, verbose = verbose)
+    result_tmp <- kntn_records_once(
+      url = url,
+      app = app,
+      fields = fields,
+      query = query,
+      as = as,
+      verbose = verbose
+    )
     result[[i]] <- result_tmp
 
-    # TODO: as="text"
-    if(!is.character(result_tmp) && NROW(result_tmp) < limit) break
+    if (count_records(result_tmp, as = as) < limit) {
+      break
+    }
 
     Sys.sleep(interval_time)
   }
 
-  if(as == "data.frame") dplyr::bind_rows(result) else result
+  if (identical(as, "data.frame")) {
+    tibble::as_tibble(dplyr::bind_rows(result))
+  } else {
+    result
+  }
 }
 
 kntn_stop_for_status <- function(res) {
   # Only HTTP status code 200 is success. Any other status codes are errors.
   code <- httr::status_code(res)
-  if(identical(code, 200L)) {
+  if (identical(code, 200L)) {
     return(TRUE)
   }
 
   error_msg <- httr::content(res)$message %||% "(not available)"
 
-  stop(sprintf("
+  stop(sprintf(
+    "
   Status code: %d
   Error message: %s
 
 If the error message is about authorization, please run kntn_set_auth(overwrite = TRUE)",
-               code, error_msg))
+    code,
+    error_msg
+  ))
+}
+
+count_records <- function(x, as) {
+  switch(
+    as,
+    data.frame = NROW(x),
+    list = length(x$records),
+    text = length(jsonlite::fromJSON(x, simplifyVector = FALSE)$records)
+  )
 }
 
 strip_query <- function(x) {
-  x <- stringr::str_replace(x, "limit\\s+\\d+(?=\\s+|$)", "")
-  x <- stringr::str_replace(x, "offset\\s+\\d+(?=\\s+|$)", "")
-  x
+  gsub(
+    '"(?:\\\\[\\s\\S]|[^"\\\\])*(?:"|\\\\?$)(*SKIP)(*FAIL)|(?<![^\\s"\\)])(?:limit|offset)\\s+\\d+(?!\\S)',
+    "",
+    x,
+    perl = TRUE
+  )
+}
+
+build_records_query_params <- function(app, fields = NULL, query = NULL) {
+  if (!is.null(fields) && (!is.character(fields) || anyNA(fields))) {
+    stop("fields must be a character vector without NA.")
+  }
+
+  fields_params <- if (length(fields) > 0L) {
+    rlang::set_names(
+      as.list(fields),
+      sprintf("fields[%d]", seq_along(fields) - 1L)
+    )
+  }
+
+  c(
+    list(`app` = app),
+    fields_params,
+    list(query = query)
+  ) %>%
+    purrr::discard(is.null)
 }

@@ -3,7 +3,7 @@
 \name{kntn_record}
 \alias{kntn_record}
 \alias{kntn_records}
-\title{'kintone' Record API}
+\title{'Kintone' Record API}
 \usage{
 kntn_record(app, id, as = c("data.frame", "list", "text"), verbose = FALSE)
 
@@ -35,10 +35,10 @@ kntn_records(
 
 \item{offset}{Offset of records.}
 
-\item{records_per_request}{Number of records per request (max: 100).}
+\item{records_per_request}{Number of records per request (max: 500).}
 }
 \description{
-\code{kntn_record()} gets a single record from the specified kintone application.
+\code{kntn_record()} gets a single record from the specified Kintone application.
 \code{kntn_records()} retrieves multiple records at once. If the number of records is more than
 \code{records_per_request} (the default is 100), \code{kntn_records()} automatically splits the
 request into smaller subrequests.
@@ -72,7 +72,7 @@ A field will be converted to the correspondent object by the type:
 \item GROUP_SELECT: nested \code{character} (code)
 \item CATEGORY: nested \code{character}
 \item STATUS: \code{character}
-\item STATUS_ASSIGNEE: \code{character}
+\item STATUS_ASSIGNEE: nested \code{character} (code)
 \item SUBTABLE: nested \code{tbl}
 }
 
@@ -98,7 +98,7 @@ d <- kntn_records(app, max_records = 5000, records_per_request = 500L)
 d <- kntn_records(app, as = "list")
 
 # get records matched with the specified query and fields.
-# See https://developer.kintone.io/hc/en-us/articles/213149287/ for the query syntax
+# See https://kintone.dev/en/docs/kintone/overview/query-string/ for the query syntax
 d <- kntn_records(app, fields = c("timestamp", "value"),
                   query = "updated_time > \"2016-10-03T09:00:00+0900\"")
 
@@ -109,5 +109,5 @@ kntn_unnest(d)
 
 }
 \seealso{
-\url{https://developer.kintone.io/hc/en-us/articles/213149287/}
+\url{https://kintone.dev/en/docs/kintone/rest-api/records/get-record/}, \url{https://kintone.dev/en/docs/kintone/rest-api/records/get-records/}
 }

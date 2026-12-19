@@ -1,10 +1,9 @@
 kntnr
 =====
-[![Travis-CI Build Status](https://travis-ci.org/yutannihilation/kntnr.svg?branch=master)](https://travis-ci.org/yutannihilation/kntnr)
-[![AppVeyor Build Status](https://ci.appveyor.com/api/projects/status/github/yutannihilation/kntnr?branch=master&svg=true)](https://ci.appveyor.com/project/yutannihilation/kntnr)
+[![R-CMD-check](https://github.com/yutannihilation/kntnr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/yutannihilation/kntnr/actions/workflows/R-CMD-check.yaml)
 [![CRAN_Status_Badge](http://www.r-pkg.org/badges/version/kntnr)](https://cran.r-project.org/package=kntnr)
 
-Retrieve data from [kintone](https://www.kintone.com/) via its API. kintone is an enterprise application platform.
+Retrieve data from [Kintone](https://www.kintone.com/en-us/) via its API. Kintone is an enterprise application platform.
 
 ## Installation
 
@@ -24,9 +23,9 @@ devtools::install_github("yutannihilation/kntnr")
 
 ### Authentication
 
-To use kintone API, kntnr needs the following environmental variables.
+To use Kintone API, kntnr needs the following environmental variables.
 
-* `KNTN_URL`: kintone URL
+* `KNTN_URL`: Kintone URL
 * `KNTN_AUTH_TYPE`: authentication type (password or token)
 * `KNTN_AUTH`: API token or BASE64 encoded login name and password
 
@@ -66,7 +65,7 @@ KNTN_AUTH = 1234567890
 
 ### Record API
 
-`kntn_record()` gets a single record from the specified kintone application. `kntn_records()` retrieves multiple records at once. If the number of records is more than records_per_request (the default is 100), `kntn_records()` automatically splits the request into smaller subrequests.
+`kntn_record()` gets a single record from the specified Kintone application. `kntn_records()` retrieves multiple records at once. If the number of records is more than records_per_request (the default is 100), `kntn_records()` automatically splits the request into smaller subrequests.
 
 ```r
 app <- 10
@@ -90,10 +89,10 @@ kntn_unnest(d)
 
 ### File API
 
-`kntn_file()` gets a file from kintone API and try to parse it with `httr::content()`. If you want to parse it by yourself, specify `as = "raw"` or `as = "text"`. 
+`kntn_file()` gets a file from Kintone API and try to parse it with `httr::content()`. If you want to parse it by yourself, specify `as = "raw"` or `as = "text"`. 
 
 ```r
 d <- kntn_record(app, id = 1)
 
-f <- kntn_file(fileKey = x$Attachment[[1]]$fileKey[1])
+f <- kntn_file(fileKey = d$Attachment[[1]]$fileKey[1])
 ```

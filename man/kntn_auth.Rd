@@ -5,7 +5,7 @@
 \alias{kntn_get_authorization_header}
 \alias{kntn_set_auth}
 \alias{kntn_unset_auth}
-\title{Authorization Header for 'kintone'}
+\title{Authorization Header for 'Kintone'}
 \usage{
 kntn_get_authorization_header()
 
@@ -51,5 +51,5 @@ Sys.setenv("KNTN_AUTH_TYPE" = "token")
 }
 }
 \seealso{
-\url{https://developer.kintone.io/hc/en-us/articles/212495188/#userauthentication}
+\url{https://kintone.dev/en/docs/common/authentication/}
 }
